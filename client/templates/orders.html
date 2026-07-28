@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My Orders – Ecomsols{% endblock %}
+
+{% block content %}
+<h1 class="page-title">My Orders</h1>
+
+{% if not orders %}
+<div class="card" style="text-align:center;padding:3rem;">
+  <p style="color:#888;margin-bottom:1rem;">No orders yet.</p>
+  <a href="/products" class="btn btn-primary">Start Shopping</a>
+</div>
+
+{% else %}
+{% for order in orders %}
+<div class="order-card">
+  <div class="order-header">
+    <span class="order-id">Order #{{ order.id }}</span>
+    <span class="badge badge-{{ order.status }}">{{ order.status | title }}</span>
+  </div>
+
+  <div class="order-lines">
+   {% for item in order['items'] %}
+    <div>
+      {{ item.product_name }} &times; {{ item.quantity }}
+      &nbsp;&mdash;&nbsp;
+      ₹{{ item.price_at_purchase * item.quantity }}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="order-footer">
+    <span>
+      {{ order.created_at[:10] }}
+      &nbsp;·&nbsp;
+      <span style="color:#555;">{{ order.shipping_address }}</span>
+    </span>
+    <span class="order-total">₹{{ order.total_amount }}</span>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

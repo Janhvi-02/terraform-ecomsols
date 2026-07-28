@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Products – Ecomsols{% endblock %}
+
+{% block content %}
+<h1 class="page-title">All Products</h1>
+
+<form class="search-bar" method="get" action="/products">
+  <input type="text" name="search" placeholder="Search products…" value="{{ search }}"/>
+  <select name="category">
+    <option value="">All Categories</option>
+    {% for cat in ['Electronics','Fashion','Home & Kitchen','Beauty & Health','Sports & Outdoors'] %}
+    <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary">Search</button>
+  {% if search or category %}
+  <a href="/products" class="btn btn-outline">Clear</a>
+  {% endif %}
+</form>
+
+<div class="product-grid">
+  {% for p in products %}
+  <div class="product-card">
+    <a href="/products/{{ p.id }}">
+      <img src="{{ p.image_url or 'https://placehold.co/400x300?text=No+Image' }}"
+           alt="{{ p.name }}" loading="lazy"/>
+    </a>
+    <div class="card-body">
+      <div class="product-name">{{ p.name }}</div>
+      <div class="product-price">₹{{ "%.2f"|format(p.price) }}</div>
+      <div class="product-meta">
+        ⭐ {{ p.rating }} &nbsp;·&nbsp; {{ p.category }} &nbsp;·&nbsp; Stock: {{ p.stock }}
+        {% if p.stock == 0 %}
+          &nbsp;·&nbsp; <span style="color:#dc3545;">Out of stock</span>
+        {% elif p.stock < 10 %}
+          &nbsp;·&nbsp; <span style="color:#e07b00;">Only {{ p.stock }} left</span>
+        {% else %}
+          &nbsp;·&nbsp; <span style="color:#059669;">In stock</span>
+        {% endif %}
+      </div>
+      <div class="card-actions">
+        <a href="/products/{{ p.id }}" class="btn btn-outline btn-sm">View</a>
+        {% if session.get('token') %}
+          <form method="post" action="/cart/add/{{ p.id }}" style="flex:1;">
+            <input type="hidden" name="quantity" value="1"/>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;"
+              {% if p.stock == 0 %}disabled{% endif %}>
+              {% if p.stock == 0 %}Out of Stock{% else %}Add to Cart{% endif %}
+            </button>
+          </form>
+        {% else %}
+          <a href="/login" class="btn btn-primary btn-sm" style="flex:1;text-align:center;">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p style="color:#888;grid-column:1/-1;">
+    No products found{% if search %} for "{{ search }}"{% endif %}.
+    <a href="/products">Clear filters</a>
+  </p>
+  {% endfor %}
+</div>
+{% endblock %}

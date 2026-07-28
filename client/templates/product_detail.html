@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} – Ecomsols{% endblock %}
+
+{% block content %}
+<p style="margin-bottom:1.25rem;">
+  <a href="/products">← Back to Products</a>
+</p>
+
+<div class="detail-grid">
+  <div>
+    <img src="{{ product.image_url or 'https://placehold.co/600x450?text=No+Image' }}"
+         alt="{{ product.name }}"/>
+  </div>
+
+  <div>
+    <h1 style="font-size:1.7rem;margin-bottom:0.5rem;">{{ product.name }}</h1>
+
+    {% if product.category %}
+    <span style="background:#e8f0fe;color:#0078d4;padding:0.2rem 0.6rem;
+                 border-radius:20px;font-size:0.8rem;">
+      {{ product.category }}
+    </span>
+    {% endif %}
+
+    <div class="detail-price">₹{{ "%.2f"|format(product.price) }}</div>
+
+    <p class="detail-desc">{{ product.description or 'No description available.' }}</p>
+
+    <div style="margin-bottom:0.6rem;">
+      {% if product.stock > 0 %}
+        <span class="in-stock">✓ In Stock</span>
+        <span style="font-size:0.88rem;color:#666;"> ({{ product.stock }} available)</span>
+      {% else %}
+        <span class="out-stock">✗ Out of Stock</span>
+      {% endif %}
+    </div>
+
+    <div style="font-size:0.88rem;color:#888;margin-bottom:1.25rem;">
+      ⭐ {{ product.rating }} &nbsp;·&nbsp; {{ product.reviews_count }} reviews
+    </div>
+
+    {% if session.get('token') and product.stock > 0 %}
+
+      <!-- Add to Cart -->
+      <form method="post" action="/cart/add/{{ product.id }}"
+            style="display:flex;gap:0.5rem;margin-bottom:1rem;align-items:center;">
+        <label style="font-size:0.88rem;font-weight:500;white-space:nowrap;">Qty:</label>
+        <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}"
+               style="width:65px;padding:0.45rem 0.6rem;border:1px solid #ccc;border-radius:6px;"/>
+        <button type="submit" class="btn btn-primary">Add to Cart</button>
+      </form>
+
+      <!-- Buy Now -->
+      <form method="post" action="/orders/buy-now/{{ product.id }}">
+        <input type="hidden" name="quantity" value="1"/>
+        <div class="form-group">
+          <label>Shipping Address (Buy Now)</label>
+          <input type="text" name="shipping_address"
+                 placeholder="Enter full shipping address…" required/>
+        </div>
+        <button type="submit" class="btn btn-success">Buy Now</button>
+      </form>
+
+    {% elif not session.get('token') %}
+      <a href="/login" class="btn btn-primary">Login to Purchase</a>
+
+    {% else %}
+      <button class="btn btn-primary" disabled>Out of Stock</button>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Add Product – Ecomsols{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Add Product</h1>
+
+<form method="post" action="/admin/add-product" enctype="multipart/form-data" class="product-form">
+  <div class="form-row">
+    <label for="name">Product Name</label>
+    <input id="name" type="text" name="name" required placeholder="e.g., iPhone 15" />
+  </div>
+
+  <div class="form-row">
+    <label for="price">Price (₹)</label>
+    <input id="price" type="number" name="price" required step="0.01" min="0.01" placeholder="e.g., 79999.00" />
+  </div>
+
+  <div class="form-row">
+    <label for="stock">Stock (available)</label>
+    <input id="stock" type="number" name="stock" required step="1" min="1" value="10" />
+  </div>
+
+  <div class="form-row">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">Uncategorized</option>
+      {% for cat in categories %}
+        <option value="{{ cat }}">{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="form-row">
+    <label for="description">Description (optional)</label>
+    <textarea id="description" name="description" rows="4" placeholder="Short description..."></textarea>
+  </div>
+
+  <div class="form-row">
+    <label for="image">Product Image (JPEG)</label>
+    <input id="image" type="file" name="image" accept="image/jpeg,image/jpg" required />
+  </div>
+
+  <button type="submit" class="btn btn-primary">Add Product</button>
+</form>
+{% endblock %}
+

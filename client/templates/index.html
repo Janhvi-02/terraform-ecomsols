@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Ecomsols – Home{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <h1>Welcome to Ecomsols</h1>
+  <p>Quality products delivered to your door.</p>
+  <a href="/products" class="btn btn-primary">Shop All Products</a>
+</div>
+
+<div class="section-title">Featured Products</div>
+
+<div class="product-grid">
+  {% for p in products %}
+  <div class="product-card">
+    <a href="/products/{{ p.id }}">
+      <img src="{{ p.image_url or 'https://placehold.co/400x300?text=No+Image' }}"
+           alt="{{ p.name }}" loading="lazy"/>
+    </a>
+    <div class="card-body">
+      <div class="product-name">{{ p.name }}</div>
+      <div class="product-price">₹{{ "%.2f"|format(p.price) }}</div>
+      <div class="product-meta">
+        ⭐ {{ p.rating }} &nbsp;·&nbsp; {{ p.category }} &nbsp;·&nbsp; Stock: {{ p.stock }}
+        {% if p.stock == 0 %}
+          &nbsp;·&nbsp; <span style="color:#dc3545;">Out of stock</span>
+        {% elif p.stock < 10 %}
+          &nbsp;·&nbsp; <span style="color:#e07b00;">Only {{ p.stock }} left</span>
+        {% else %}
+          &nbsp;·&nbsp; <span style="color:#059669;">In stock</span>
+        {% endif %}
+      </div>
+      <div class="card-actions">
+        <a href="/products/{{ p.id }}" class="btn btn-outline btn-sm">View</a>
+        {% if session.get('token') %}
+          <form method="post" action="/cart/add/{{ p.id }}" style="flex:1;">
+            <input type="hidden" name="quantity" value="1"/>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;"
+              {% if p.stock == 0 %}disabled{% endif %}>
+              {% if p.stock == 0 %}Out of Stock{% else %}Add to Cart{% endif %}
+            </button>
+          </form>
+        {% else %}
+          <a href="/login" class="btn btn-primary btn-sm" style="flex:1;text-align:center;">Login to Buy</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p style="color:#888;grid-column:1/-1;">No products available yet. Run the seed script.</p>
+  {% endfor %}
+</div>
+
+{% if products %}
+<div style="text-align:center;margin-top:2rem;">
+  <a href="/products" class="btn btn-outline">View All Products →</a>
+</div>
+{% endif %}
+{% endblock %}

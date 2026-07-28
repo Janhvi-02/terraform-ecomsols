@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+venv_server/
+venv_client/
+env/
+
+# Never commit real secrets
+.env
+
+# DB files — use RDS only
+*.db
+*.sqlite3
+*.sqlite
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+terraform.tfvars
+terraform.tfstate
+terraform.tfstate.backup
+terraform.tfvars.json
+*.tfvars
+*.tfstate
+.terraform/providers/
+.terraform/modules/
+.terraform/terraform.tfstate
+.terraform/terraform.tfstate.backup
