@@ -17,7 +17,7 @@ venv_client/
 *.tfvars.json
 
 # Terraform generated directories - ignore
-.terraform/providers/
+**/.terraform/providers/
 
 # OS / IDE
 .DS_Store
