@@ -25,13 +25,13 @@ Thumbs.db
 *.log
 
 terraform.tfvars
-terraform.tfstate
-terraform.tfstate.backup
-terraform.tfvars.json
+# terraform.tfstate
+# terraform.tfstate.backup
+*.terraform.tfvars.json
 *.tfvars
 *.tfstate
-.terraform/providers/
-.terraform/modules/
-.terraform/terraform.tfstate
-.terraform/terraform.tfstate.backup
+*.terraform/providers/
+.*terraform/modules/
+# .terraform/terraform.tfstate
+# .terraform/terraform.tfstate.backup
 
