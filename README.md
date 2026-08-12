@@ -1,203 +1,143 @@
-# ecomsols
 # Ecomsols
 
-Full-stack e-commerce app.
+Full-stack e-commerce application with a FastAPI backend and a Flask frontend.
+
+## Repository Layout
 
 ```
-client/   Flask frontend  (Jinja2 templates + CSS)  → uvicorn port 5000
-server/   FastAPI backend (REST API)                 → uvicorn port 8000
-Database  AWS RDS PostgreSQL (dbname: ecomsols)
-Storage   AWS S3           (bucket: ecomsols-images)
+.
+├── iac/                   Terraform infrastructure code
+│   ├── ENV/
+│   └── Modules/
+└── sourcecode/            Application source code
+    ├── requirements.txt   Python dependencies for both backend and frontend
+    ├── client/            Flask frontend
+    │   ├── app.py
+    │   ├── asgi.py
+    │   ├── static/
+    │   └── templates/
+    └── server/            FastAPI backend
+        ├── __init__.py
+        ├── main.py
+        ├── auth.py
+        ├── products.py
+        ├── cart.py
+        ├── orders.py
+        ├── s3.py
+        ├── database.py
+        └── models.py
 ```
 
----
+## What changed from the old README
 
-## Directory Structure
+- The app uses a single shared `sourcecode/requirements.txt` rather than separate `requirements.txt` files under `client/` and `server/`.
+- The backend is in `sourcecode/server/`, not `server/` at the repository root.
+- There is no `server/seed.py` or `server/.env.example` file in this repository.
+- The frontend currently uses a hardcoded backend API URL in `sourcecode/client/app.py`: `http://localhost:8000/api`.
 
-```
-Ecomsols_final/
-├── .gitignore
-├── README.md
-│
-├── server/                      FastAPI backend
-│   ├── __init__.py
-│   ├── main.py                  App factory, CORS, router registration
-│   ├── database.py              SQLAlchemy engine + get_db()
-│   ├── models.py                ORM models for all 5 tables
-│   ├── auth.py                  Register / login / JWT helpers
-│   ├── products.py              Product listing + detail endpoints
-│   ├── cart.py                  Cart CRUD endpoints
-│   ├── orders.py                Order placement + history endpoints
-│   ├── s3.py                    S3 image URL helpers + upload/delete
-│   ├── seed.py                  Seeds 40 products into the database
-│   ├── requirements.txt
-│   └── .env.example
-│
-└── client/                      Flask frontend
-    ├── app.py                   All Flask routes (proxies FastAPI)
-    ├── asgi.py                  uvicorn entry point (WSGI→ASGI bridge)
-    ├── requirements.txt
-    ├── .env.example
-    ├── static/
-    │   └── style.css
-    └── templates/
-        ├── base.html            Shared layout + navbar
-        ├── index.html           Homepage (featured products)
-        ├── products.html        Product listing + search
-        ├── product_detail.html  Single product + add to cart + buy now
-        ├── cart.html            Cart + place order
-        ├── orders.html          Order history
-        ├── login.html
-        └── register.html
+## App overview
+
+- `sourcecode/server/` is a FastAPI backend exposing `/api/*` endpoints.
+- `sourcecode/client/` is a Flask frontend served by `uvicorn` via `a2wsgi`.
+- `sourcecode/server/database.py` reads `DATABASE_URL` from `sourcecode/server/.env`.
+- `sourcecode/server/s3.py` reads AWS/S3 settings from `sourcecode/server/.env`.
+- Database tables are created automatically by SQLAlchemy on startup.
+
+## Environment configuration
+
+Create `sourcecode/server/.env` with:
+
+```env
+DATABASE_URL=postgresql://ecomsols_user:YOUR_PASSWORD@YOUR_RDS_HOST:5432/ecomsols
+SECRET_KEY=replace-with-a-secure-secret
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+AWS_REGION=ap-southeast-1
+AWS_S3_BUCKET=ecomsols-images
+AWS_ACCESS_KEY_ID=YOUR_KEY_ID
+AWS_SECRET_ACCESS_KEY=YOUR_SECRET_KEY
+CDN_URL=
 ```
 
----
+Create `sourcecode/client/.env` with:
 
-## Database Schema (RDS PostgreSQL — dbname: ecomsols)
-
-### Table 1: users
-```sql
-CREATE TABLE users (
-    id              SERIAL PRIMARY KEY,
-    email           VARCHAR(255) UNIQUE NOT NULL,
-    full_name       VARCHAR(255) NOT NULL,
-    hashed_password VARCHAR(255) NOT NULL,
-    phone           VARCHAR(20),
-    address         TEXT,
-    is_active       BOOLEAN DEFAULT TRUE,
-    is_admin        BOOLEAN DEFAULT FALSE,
-    created_at      TIMESTAMPTZ DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ
-);
+```env
+FLASK_SECRET_KEY=replace-with-a-secure-secret
 ```
 
-### Table 2: products (inventory)
-```sql
-CREATE TABLE products (
-    id            SERIAL PRIMARY KEY,
-    name          VARCHAR(255) NOT NULL,
-    description   TEXT,
-    price         NUMERIC(10,2) NOT NULL,
-    category      VARCHAR(100),
-    image_key     VARCHAR(500),          -- S3 object key, NOT a URL
-    stock         INTEGER DEFAULT 0,
-    rating        NUMERIC(3,1) DEFAULT 4.0,
-    reviews_count INTEGER DEFAULT 0,
-    is_active     BOOLEAN DEFAULT TRUE,
-    created_at    TIMESTAMPTZ DEFAULT NOW(),
-    updated_at    TIMESTAMPTZ
-);
+> Note: `sourcecode/client/app.py` currently uses the constant `API = "http://localhost:8000/api"` and does not read a backend URL from `.env`.
 
-CREATE INDEX idx_products_category ON products(category);
+## Install dependencies
+
+```powershell
+cd sourcecode
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-### Table 3: cart_items (per-user cart)
-```sql
-CREATE TABLE cart_items (
-    id         SERIAL PRIMARY KEY,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    quantity   INTEGER NOT NULL DEFAULT 1,
-    added_at   TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(user_id, product_id)
-);
+## Run the application
+
+### Backend
+
+```powershell
+cd sourcecode
+.venv\Scripts\python.exe -m uvicorn server.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Table 4: orders (per-user order metadata)
-```sql
-CREATE TABLE orders (
-    id               SERIAL PRIMARY KEY,
-    user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    status           VARCHAR(50) NOT NULL DEFAULT 'confirmed',
-    total_amount     NUMERIC(10,2) NOT NULL,
-    shipping_address TEXT NOT NULL,
-    created_at       TIMESTAMPTZ DEFAULT NOW(),
-    updated_at       TIMESTAMPTZ
-);
+### Frontend
 
--- status values: confirmed | processing | shipped | delivered | cancelled
+```powershell
+cd sourcecode\client
+..\.venv\Scripts\python.exe -m uvicorn asgi:application --host 0.0.0.0 --port 5000 --reload
 ```
 
-### Table 5: order_items (line items)
-```sql
-CREATE TABLE order_items (
-    id                SERIAL PRIMARY KEY,
-    order_id          INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    product_id        INTEGER REFERENCES products(id) ON DELETE SET NULL,
-    product_name      VARCHAR(255) NOT NULL,   -- snapshot at time of purchase
-    quantity          INTEGER NOT NULL,
-    price_at_purchase NUMERIC(10,2) NOT NULL
-);
-```
+Open `http://localhost:5000` in your browser.
+FastAPI docs are available at `http://localhost:8000/docs`.
 
-> Tables are auto-created by SQLAlchemy on first server startup via
-> `Base.metadata.create_all(bind=engine)` in `server/main.py`.
-> You do not need to run the SQL above manually.
+## Database
 
----
+- The schema is defined in `sourcecode/server/models.py`.
+- Tables are auto-created by `Base.metadata.create_all(bind=engine)` in `sourcecode/server/main.py`.
+- Main tables:
+  - `users`
+  - `products`
+  - `cart_items`
+  - `orders`
+  - `order_items`
 
-## S3 Image Conventions
+## API Endpoints
 
-**Bucket:** `ecomsols-images`
-**Region:** `ap-southeast-1`
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST   | `/api/auth/register` | — | Register a new user |
+| POST   | `/api/auth/login` | — | Login and receive JWT |
+| GET    | `/api/auth/me` | ✓ | Get current user |
+| GET    | `/api/products/` | — | List products |
+| GET    | `/api/products/{id}` | — | Get product details |
+| POST   | `/api/products/` | ✓ | Create product (admin only, multipart/form-data) |
+| GET    | `/api/cart/` | ✓ | Get current cart |
+| POST   | `/api/cart/` | ✓ | Add item to cart |
+| PUT    | `/api/cart/{id}` | ✓ | Update cart item quantity |
+| DELETE | `/api/cart/{id}` | ✓ | Remove a cart item |
+| DELETE | `/api/cart/` | ✓ | Clear cart |
+| POST   | `/api/orders/` | ✓ | Place order and clear cart |
+| POST   | `/api/orders/buy-now` | ✓ | Place order without clearing cart |
+| GET    | `/api/orders/` | ✓ | List user orders |
+| GET    | `/api/orders/{id}` | ✓ | Get single order |
+| GET    | `/api/health` | — | Health check |
 
-### Key format
-```
-products/{category_slug}/{product_id}.jpg
-```
+## S3 image handling
 
-### Category slug mapping
-| Category         | Slug              |
-|-----------------|-------------------|
-| Electronics      | `electronics`     |
-| Fashion          | `fashion`         |
-| Home & Kitchen   | `home-kitchen`    |
-| Beauty & Health  | `beauty-health`   |
-| Sports & Outdoors| `sports-outdoors` |
+- Product images are stored using keys like `products/{category_slug}/{product_id}.jpg`.
+- URL resolution is handled in `sourcecode/server/s3.py`.
+- If `CDN_URL` is set, the app returns `{CDN_URL}/{image_key}`.
+- Otherwise it returns the public S3 URL for the configured bucket and region.
 
-### Examples
-```
-products/electronics/1.jpg
-products/electronics/2.jpg
-products/fashion/9.jpg
-products/home-kitchen/17.jpg
-products/beauty-health/25.jpg
-products/sports-outdoors/33.jpg
-```
+## Notes
 
-### Rules
-- Format: **JPEG** (`.jpg`) only
-- Dimensions: minimum **800 × 800 px**, square or 4:3 recommended
-- Max size: **2 MB** per image
-- One image per product (keyed by product ID)
-- To update: re-upload to the same key (S3 overwrites)
-- `image_key` in the DB stores the key only (e.g. `products/electronics/1.jpg`)
-- The full URL is resolved at read time in `server/s3.py → image_url()`
-
-### URL resolution (server/s3.py)
-```
-If CDN_URL is set   → https://cdn.ecomsols.com/products/electronics/1.jpg
-Otherwise           → https://ecomsols-images.s3.ap-southeast-1.amazonaws.com/products/electronics/1.jpg
-```
-
-### Upload a product image (Python)
-```python
-from server.s3 import upload_product_image
-key = upload_product_image(product_id=1, category="Electronics", file_bytes=open("img.jpg","rb").read())
-# key = "products/electronics/1.jpg"  — store this in products.image_key
-```
-
----
-
-## Setup & Running
-
-### 1. Create the RDS database
-```sql
--- Connect to your RDS instance as master user, then:
-CREATE DATABASE ecomsols;
-CREATE USER ecomsols_user WITH PASSWORD 'your_password';
-GRANT ALL PRIVILEGES ON DATABASE ecomsols TO ecomsols_user;
-```
+- There is no seed script included in this repository.
+- Product creation can be performed via the admin product creation endpoint or by inserting products directly into the database.
+- The hardcoded admin login shortcut in `sourcecode/server/auth.py` is `admin@ecomsols.com` / `admin@123456`, but the user row must exist in the database and have `is_admin=True`.
 
 ### 2. Configure environment
 
