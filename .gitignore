@@ -1,6 +1,4 @@
-# =========================
 # Python
-# =========================
 __pycache__/
 *.py[cod]
 *.pyo
@@ -9,44 +7,29 @@ venv/
 venv_server/
 venv_client/
 
-# =========================
 # Environment / Secrets
-# =========================
 .env
 .env.*
 !.env.example
 
-# =========================
-# Terraform Variables
-# Keep these files LOCAL
-# =========================
+# Terraform variables - keep local
 *.tfvars
 *.tfvars.json
-terraform.tfvars
 
-# =========================
+# Terraform generated directories - ignore
+.terraform/providers/
+
 # OS / IDE
-# =========================
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 
-# =========================
 # Logs
-# =========================
 *.log
 
-# =========================
 # Node / React
-# =========================
 node_modules/
 dist/
 build/
 .vite/
-
-# =========================
-# Terraform
-# =========================
-# Do NOT ignore .tfstate
-# Do NOT ignore .db
